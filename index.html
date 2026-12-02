@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2e4f">
+<title>TallyBook — Web Accounting</title>
+<style>
+:root{
+  --navy:#0b2e4f; --navy-2:#123c63; --ink:#12263a; --muted:#64748b;
+  --line:#e2e8f0; --bg:#eef3f8; --card:#fff;
+  --blue:#1668b8; --blue-d:#0f4f8f; --amber:#f2a33c; --green:#0e8a5f; --red:#c23b3b;
+  --radius:14px; --shadow:0 1px 2px rgba(16,42,67,.05), 0 8px 24px rgba(16,42,67,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); font-size:14px; line-height:1.45;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+body.modal-open{overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
+h1{font-size:22px}
+h2{font-size:18px}
+h3{font-size:14px}
+p{margin:0}
+a{color:var(--blue)}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.strong{font-weight:700}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.print-only{display:none}
+.hidden{display:none!important}
+
+/* ---------- layout ---------- */
+.sidebar{
+  position:fixed;inset:0 auto 0 0;width:252px;z-index:60;
+  background:linear-gradient(180deg,#0b2e4f 0%,#0a2540 100%);
+  color:#c6d8ea;display:flex;flex-direction:column;padding:16px 12px 14px;
+  overflow-y:auto;transition:transform .22s ease;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.logo{
+  width:38px;height:38px;border-radius:11px;flex:none;
+  background:linear-gradient(135deg,#ffca6b,#f2a33c 70%);
+  color:#4a2c00;display:grid;place-items:center;font-weight:800;font-size:21px;
+  box-shadow:0 4px 12px rgba(0,0,0,.25);
+}
+.brand-name{color:#fff;font-weight:700;font-size:15px;line-height:1.15}
+.brand-sub{font-size:10.5px;text-transform:uppercase;letter-spacing:.13em;color:#7fa3c4;margin-top:2px}
+.nav-sec{margin-top:6px}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:#7195b6;padding:14px 12px 6px}
+.nav-item{
+  width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;
+  color:#c6d8ea;padding:8px 12px;border-radius:9px;font-size:13.5px;text-align:left;
+  margin-bottom:1px;transition:background .12s,color .12s;
+}
+.nav-item .ico{width:18px;text-align:center;font-size:14px;opacity:.9}
+.nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-item.active{
+  background:linear-gradient(90deg,rgba(242,163,60,.22),rgba(242,163,60,.04));
+  color:#fff;box-shadow:inset 3px 0 0 var(--amber);font-weight:600;
+}
+.side-foot{margin-top:auto;padding:16px 8px 4px;border-top:1px solid rgba(255,255,255,.09)}
+.fy{font-size:11px;color:#7fa3c4;margin-bottom:6px}
+.side-company{
+  border:0;background:rgba(255,255,255,.07);color:#e8f1fa;padding:8px 10px;border-radius:8px;
+  font-size:12.5px;width:100%;text-align:left;display:flex;justify-content:space-between;gap:6px;
+}
+.side-company:hover{background:rgba(255,255,255,.12)}
+.main{margin-left:252px;min-width:0;min-height:100vh;display:flex;flex-direction:column}
+.topbar{
+  position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;
+  padding:10px 22px;background:rgba(238,243,248,.88);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.top-company{display:flex;align-items:center;gap:8px;font-weight:650;font-size:14px;min-width:0;overflow:hidden}
+.top-company > span:not(.dot):not(.chip-sample){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(14,138,95,.14);flex:none}
+.chip-sample{background:#fef0d8;color:#8a5a00;border:1px solid #f7d9a3;border-radius:999px;font-size:10.5px;font-weight:700;padding:2px 7px;text-transform:uppercase;letter-spacing:.05em}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:12px}
+.top-date{font-size:12px;color:var(--muted)}
+.menu-btn{display:none}
+.content{width:100%;max-width:1180px;margin:0 auto;padding:22px}
+
+/* ---------- page head ---------- */
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.page-head .sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+.page-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar .search{max-width:280px}
+
+/* ---------- cards / stats ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.pad{padding:20px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.card-body{padding:18px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;border-left:3px solid var(--blue)}
+.stat.amber{border-left-color:var(--amber)}
+.stat.green{border-left-color:var(--green)}
+.stat.red{border-left-color:var(--red)}
+.stat .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:650}
+.stat .val{font-size:22px;font-weight:750;margin-top:5px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .foot{font-size:11.5px;color:var(--muted);margin-top:3px}
+.grid-2{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;align-items:start}
+.grid-half{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+
+/* ---------- chart ---------- */
+.chart{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:8px}
+.chart-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0}
+.chart-bars{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:118px}
+.bar{width:42%;max-width:26px;border-radius:4px 4px 0 0;min-height:2px;transition:height .3s}
+.bar.sales{background:linear-gradient(180deg,#3b8fd6,#1668b8)}
+.bar.purch{background:linear-gradient(180deg,#ffc46b,#f2a33c)}
+.chart-x{text-align:center;font-size:10.5px;color:var(--muted);padding-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);padding-top:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+
+/* ---------- tables ---------- */
+.table-wrap{overflow-x:auto;border-radius:12px}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{
+  text-align:left;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);
+  font-weight:650;padding:10px 14px;background:#f8fafc;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+.tbl th.num{text-align:right}
+.tbl td{padding:10px 14px;border-bottom:1px solid #eef2f6;vertical-align:middle}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl tbody tr.clickable{cursor:pointer}
+.tbl tbody tr.clickable:hover{background:#f6faff}
+.tbl tfoot td{border-top:1px solid var(--line);font-weight:700;background:#fbfdff;padding:11px 14px}
+.tbl .date-row td{background:#f1f5f9;font-size:11.5px;font-weight:700;color:#334155;text-transform:uppercase;letter-spacing:.05em;padding:7px 14px}
+.tbl .sec td{background:#f8fafc;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#334155;padding:9px 14px}
+.tbl .sub td{font-weight:700;background:#fbfdff}
+.tbl .grand td{font-weight:750;font-size:15px;background:#f0f7ff;border-top:2px solid #bfd7ef}
+.tbl .neg{color:var(--red)}
+.empty{text-align:center;padding:44px 20px;color:var(--muted)}
+.empty .big{font-size:34px;margin-bottom:10px;opacity:.8}
+.empty h3{color:var(--ink);margin-bottom:4px;font-size:15px}
+
+/* ---------- chips / badges ---------- */
+.vchip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.vchip.sales{background:#d9f2e6;color:#08694a}
+.vchip.purchase{background:#ffedd0;color:#8a5300}
+.vchip.payment{background:#fde2e1;color:#a2312b}
+.vchip.receipt{background:#dbeafe;color:#1c4f9c}
+.vchip.contra{background:#ece4ff;color:#5b36b8}
+.vchip.journal{background:#e6ebf1;color:#3d5168}
+.vchip.creditnote{background:#fbe4f0;color:#9d2463}
+.vchip.debitnote{background:#fdf0d5;color:#8a5a00}
+.tag{font-size:10px;font-weight:700;letter-spacing:.03em;vertical-align:1px}
+.tag.dr{color:#1d4ed8}
+.tag.cr{color:#047857}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border:1px solid #cbd5e1;background:#fff;color:#25384d;
+  padding:8px 14px;border-radius:9px;font-size:13.5px;font-weight:600;line-height:1.2;
+  text-decoration:none;transition:background .12s,border-color .12s,box-shadow .12s;white-space:nowrap;
+}
+.btn:hover{background:#f8fafc;border-color:#b6c2d0}
+.btn:disabled{opacity:.5;cursor:not-allowed;filter:none}
+.btn:disabled:hover{background:#fff;border-color:#cbd5e1}
+.btn-primary:disabled:hover{background:var(--blue);border-color:var(--blue)}
+.btn:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn-primary:hover{background:var(--blue-d);border-color:var(--blue-d)}
+.btn-amber{background:var(--amber);border-color:var(--amber);color:#3a2400}
+.btn-amber:hover{filter:brightness(.96)}
+.btn-danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn-danger:hover{filter:brightness(.94)}
+.btn-danger-ghost{color:var(--red);border-color:#f0c2c2;background:#fff}
+.btn-danger-ghost:hover{background:#fef4f3}
+.btn-ghost{background:transparent;border-color:transparent;color:#475569}
+.btn-ghost:hover{background:#eaf0f7;border-color:transparent}
+.btn-sm{padding:6px 11px;font-size:12.5px;border-radius:8px}
+.icon-btn{
+  border:0;background:transparent;color:var(--muted);width:30px;height:30px;border-radius:8px;
+  display:inline-grid;place-items:center;font-size:15px;line-height:1;
+}
+.icon-btn:hover{background:#eef3f8;color:var(--ink)}
+.link{border:0;background:none;color:var(--blue);font-weight:600;padding:0;text-align:left;font-size:13.5px}
+.link:hover{text-decoration:underline}
+.actions-cell{display:flex;gap:2px;justify-content:flex-end}
+.actions-cell .icon-btn:hover{background:#eef3f8}
+
+/* ---------- forms ---------- */
+input,select,textarea{
+  width:100%;font:inherit;font-size:14px;color:var(--ink);background:#fff;
+  border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;transition:border-color .12s,box-shadow .12s;
+}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px rgba(22,104,184,.14)}
+.field{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:650;color:#475569;margin-bottom:13px}
+.field.narrow{max-width:110px}
+.field-row{display:flex;gap:12px}
+.field-row .field{flex:1}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.5}
+.form-error{color:var(--red);font-size:12px;font-weight:600;margin-top:6px}
+.voucher-meta{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;margin-bottom:14px}
+.voucher-meta .field{margin-bottom:0}
+.narration-field{margin-top:14px}
+.voucher-foot{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.voucher-foot .spacer{flex:1}
+.diff{font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:#f8fafc;color:var(--muted);font-variant-numeric:tabular-nums}
+.diff.ok{background:#ecfdf3;border-color:#abefc6;color:#067647}
+.diff.bad{background:#fef3f2;border-color:#fecdca;color:#b42318}
+.vtable td{padding:5px 6px}
+.vtable th:first-child,.vtable td:first-child{padding-left:10px}
+.vtable .v-ledger,.vtable .num-input{border:1px solid #e2e8f0;background:#fff;border-radius:7px;padding:7px 9px;font-size:13.5px}
+.vtable .num-input{max-width:140px;margin-left:auto;display:block}
+.vtable .v-ledger:focus,.vtable .num-input:focus{border-color:var(--blue)}
+.vtable .del-row{color:#c0ccd9}
+.vtable .del-row:hover{color:var(--red);background:#fef4f3}
+.vtable tfoot td{padding:8px 10px;font-size:13.5px}
+.vtable tfoot .num-input-none{display:block;text-align:right}
+.total-line{font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}
+.voucher-help{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--muted)}
+kbd{font-family:ui-monospace,monospace;font-size:10.5px;background:#eef3f8;border:1px solid #d7e1ec;border-bottom-width:2px;border-radius:4px;padding:1px 5px}
+
+/* ---------- report bits ---------- */
+.rpt-meta{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:14px}
+.pill-date{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:12.5px;font-weight:600;color:#475569}
+.pill-date input{border:0;box-shadow:none;padding:0;width:auto;background:transparent;font-size:12.5px;font-weight:600;color:var(--ink)}
+.pill-date input:focus{box-shadow:none}
+.bs-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.bs-card h3{padding:15px 18px;border-bottom:1px solid var(--line);font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.bs-sec{padding:10px 18px 4px}
+.bs-sec .gname{font-size:12px;font-weight:700;color:#334155;margin:8px 0 2px}
+.bs-row{display:flex;justify-content:space-between;gap:10px;padding:4px 0 4px 10px;font-size:13px;border-bottom:1px dashed #eef2f6;font-variant-numeric:tabular-nums}
+.bs-row:last-child{border-bottom:0}
+.bs-total{display:flex;justify-content:space-between;font-weight:750;padding:12px 18px;border-top:1px solid var(--line);background:#fbfdff;font-size:14px}
+.bs-total.big{background:#f0f7ff;border-top:2px solid #bfd7ef;font-size:15px}
+.outstanding-total{font-size:13px;font-weight:700}
+.tabs{display:flex;gap:6px;background:#e7eef6;padding:4px;border-radius:10px;width:max-content;max-width:100%;overflow:auto}
+.tab{border:0;background:transparent;padding:7px 13px;border-radius:7px;font-size:12.5px;font-weight:600;color:#51677e;white-space:nowrap}
+.tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(16,42,67,.14)}
+
+/* ---------- modal ---------- */
+#modal-root:empty{display:none}
+.overlay{
+  position:fixed;inset:0;z-index:90;background:rgba(8,25,42,.55);backdrop-filter:blur(2px);
+  display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;
+}
+.modal{
+  background:#fff;border-radius:16px;width:100%;max-width:540px;max-height:92vh;overflow:auto;
+  box-shadow:0 24px 70px rgba(8,25,42,.4);animation:pop .16s ease;
+}
+.modal.wide{max-width:740px}
+@keyframes pop{from{transform:translateY(10px) scale(.99);opacity:0}to{transform:none;opacity:1}}
+.modal-head{padding:18px 20px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.modal-head h2{font-size:17px;padding-top:2px}
+.modal-body{padding:16px 20px 20px}
+.modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.modal-foot .spacer{flex:1}
+.confirm-msg{color:#475569;font-size:13.5px;margin:4px 0 2px}
+.json{width:100%;min-height:190px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;background:#f8fafc;white-space:pre;resize:vertical}
+.narration-box{margin-top:14px;background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:12.5px;color:#475569}
+.detail-meta{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:2px 0 0}
+.detail-meta b{color:#334155;font-weight:600}
+
+/* ---------- banner / toast ---------- */
+.banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff8ea;border:1px solid #f5d9a4;border-radius:12px;padding:11px 14px;margin-bottom:16px;font-size:12.5px;color:#7a5200}
+.banner .spacer{flex:1}
+.toast{
+  position:fixed;left:50%;bottom:26px;z-index:120;transform:translate(-50%,16px);opacity:0;
+  background:#0f2c4c;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;
+  box-shadow:0 10px 30px rgba(8,25,42,.35);pointer-events:none;transition:opacity .18s,transform .18s;
+  max-width:88vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- responsive ---------- */
+@media(max-width:1020px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .grid-2,.grid-half{grid-template-columns:1fr}
+}
+@media(max-width:860px){
+  .sidebar{transform:translateX(-100%);box-shadow:0 0 40px rgba(0,0,0,.35)}
+  .sidebar.open{transform:none}
+  .main{margin-left:0}
+  .menu-btn{display:inline-grid}
+  .topbar{padding:9px 14px}
+  .top-date{display:none}
+  .content{padding:14px}
+  .bs-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .stats{grid-template-columns:1fr 1fr;gap:10px}
+  .stat .val{font-size:18px}
+  .voucher-meta{grid-template-columns:1fr 1fr}
+  .voucher-meta .field:first-child{grid-column:1/-1}
+  h1{font-size:19px}
+  .page-head{margin-bottom:12px}
+  .tbl th,.tbl td{padding:9px 10px}
+  .vtable .num-input{max-width:96px}
+  .modal{max-height:94vh;border-radius:14px}
+}
+
+@media print{
+  body{background:#fff;font-size:12px}
+  .sidebar,.topbar,.page-actions,.no-print,.toast,.voucher-foot .btn,input[type=date]{display:none!important}
+  .main{margin:0}
+  .content{padding:0;max-width:100%}
+  .card,.stat{box-shadow:none;border-color:#d8dee6}
+  .print-only{display:block}
+  .print-head{text-align:center;margin-bottom:16px}
+  .print-head .cname{font-size:18px;font-weight:800}
+  .print-head .rname{font-size:13px;color:#333;margin-top:2px}
+  .print-head .rdate{font-size:11px;color:#666;margin-top:2px}
+  .tbl th{background:#f1f1f1}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toast" class="toast"></div>
+<script>
+"use strict";
+/* ============================================================
+   TallyBook — Tally-style double-entry accounting
+   Single file. Data lives in localStorage.
+   ============================================================ */
+
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const num = (v) => { const n = parseFloat(String(v ?? '').replace(/[^0-9.-]/g, '')); return Number.isFinite(n) ? n : 0; };
+const nf = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n) => { n = round2(n || 0); return (n < 0 ? '-' : '') + '₹' + nf.format(Math.abs(n)); };
+const fmtAbs = (n) => '₹' + nf.format(Math.abs(round2(n || 0)));
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad2 = (n) => String(n).padStart(2, '0');
+const toISO = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const todayISO = () => toISO(new Date());
+function fmtDate(s) { if (!s) return '—'; const [y, m, d] = s.split('-'); return `${d} ${MONTHS[+m - 1]} ${y}`; }
+function prevDay(s) { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() - 1); return toISO(d); }
+function currentFY() {
+  const d = new Date(); const y = d.getFullYear(); const sy = d.getMonth() >= 3 ? y : y - 1;
+  return { fyStart: `${sy}-04-01`, fyEnd: `${sy + 1}-03-31` };
+}
+
+const NATURES = { asset: 'Asset', liability: 'Liability', income: 'Income', expense: 'Expense' };
+const NATURE_ORDER = ['asset', 'liability', 'income', 'expense'];
+const VTYPES = {
+  payment:    { label: 'Payment',     short: 'PMT', dr: 'Expense / Party', cr: 'Cash / Bank' },
+  receipt:    { label: 'Receipt',     short: 'RCP', dr: 'Cash / Bank',     cr: 'Income / Party' },
+  contra:     { label: 'Contra',      short: 'CTR', dr: 'Bank',            cr: 'Cash' },
+  sales:      { label: 'Sales',       short: 'SAL', dr: 'Party (Debtor)',  cr: 'Sales' },
+  purchase:   { label: 'Purchase',    short: 'PUR', dr: 'Purchase',        cr: 'Party (Creditor)' },
+  journal:    { label: 'Journal',     short: 'JRN', dr: 'Debit ledger',    cr: 'Credit ledger' },
+  creditnote: { label: 'Credit Note', short: 'CRN', dr: 'Sales return',    cr: 'Party (Debtor)' },
+  debitnote:  { label: 'Debit Note',  short: 'DBN', dr: 'Party (Creditor)',cr: 'Purchase return' }
+};
+
+const DEFAULT_GROUPS = [
+  { id: 'g_capital',        name: 'Capital Account',   nature: 'liability' },
+  { id: 'g_loans',          name: 'Loans (Liability)', nature: 'liability' },
+  { id: 'g_current_liab',   name: 'Current Liabilities', nature: 'liability' },
+  { id: 'g_creditors',      name: 'Sundry Creditors',  nature: 'liability' },
+  { id: 'g_fixed',          name: 'Fixed Assets',      nature: 'asset' },
+  { id: 'g_current_assets', name: 'Current Assets',    nature: 'asset' },
+  { id: 'g_cash',           name: 'Cash-in-Hand',      nature: 'asset' },
+  { id: 'g_bank',           name: 'Bank Accounts',     nature: 'asset' },
+  { id: 'g_debtors',        name: 'Sundry Debtors',    nature: 'asset' },
+  { id: 'g_sales',          name: 'Sales Accounts',    nature: 'income' },
+  { id: 'g_direct_income',  name: 'Direct Income',     nature: 'income' },
+  { id: 'g_indirect_income',name: 'Indirect Income',   nature: 'income' },
+  { id: 'g_purchase',       name: 'Purchase Accounts', nature: 'expense' },
+  { id: 'g_direct_exp',     name: 'Direct Expenses',   nature: 'expense' },
+  { id: 'g_indirect_exp',   name: 'Indirect Expenses', nature: 'expense' }
+];
+
+const STORE_KEY = 'tallybook.v1';
+let db = null;
+let ui = { view: 'dashboard', params: {} };
+
+function freshDB(name) {
+  return {
+    company: Object.assign({ name: name || 'My Company' }, currentFY()),
+    groups: DEFAULT_GROUPS.map(g => ({ ...g })),
+    ledgers: [],
+    vouchers: [],
+    sample: false
+  };
+}
+
+function seedDB() {
+  const s = freshDB('Sharma Traders');
+  s.sample = true;
+  const Y = Number(s.company.fyStart.slice(0, 4));
+  const addL = (name, groupId, opening = 0) => {
+    const id = 'l_' + uid();
+    s.ledgers.push({ id, name, groupId, opening });
+    return id;
+  };
+  const cash    = addL('Cash', 'g_cash', 25000);
+  const bank    = addL('HDFC Bank', 'g_bank', 250000);
+  addL("Owner's Capital", 'g_capital', -335000);
+  const sales   = addL('Sales', 'g_sales', 0);
+  const purch   = addL('Purchases', 'g_purchase', 0);
+  const rent    = addL('Rent', 'g_indirect_exp', 0);
+  const salary  = addL('Salaries', 'g_indirect_exp', 0);
+  const elec    = addL('Electricity', 'g_indirect_exp', 0);
+  const rahul   = addL('Rahul Traders', 'g_debtors', 35000);
+  const meera   = addL('Meera Stores', 'g_debtors', 25000);
+  const gupta   = addL('Gupta Suppliers', 'g_creditors', 0);
+  const sharma  = addL('Sharma & Sons', 'g_creditors', 0);
+
+  const counters = {};
+  const addV = (type, date, pairs, narration = '') => {
+    counters[type] = (counters[type] || 0) + 1;
+    s.vouchers.push({
+      id: 'v_' + uid(), type, date,
+      no: VTYPES[type].short + '-' + counters[type],
+      narration,
+      lines: pairs.map(([ledgerId, dr, cr]) => ({ ledgerId, dr: dr || 0, cr: cr || 0 }))
+    });
+  };
+
+  addV('sales', `${Y}-04-05`, [[rahul, 45000, 0], [sales, 0, 45000]], 'Invoice to Rahul Traders');
+  addV('purchase', `${Y}-04-08`, [[purch, 32000, 0], [gupta, 0, 32000]], 'Goods from Gupta Suppliers');
+  addV('payment', `${Y}-04-12`, [[rent, 12000, 0], [bank, 0, 12000]], 'Shop rent for April');
+  addV('receipt', `${Y}-04-15`, [[bank, 30000, 0], [rahul, 0, 30000]], 'Part payment received');
+  addV('sales', `${Y}-05-02`, [[meera, 38500, 0], [sales, 0, 38500]], 'Invoice to Meera Stores');
+  addV('payment', `${Y}-05-10`, [[salary, 26000, 0], [bank, 0, 26000]], 'Staff salaries');
+  addV('payment', `${Y}-05-18`, [[gupta, 20000, 0], [bank, 0, 20000]], 'Paid Gupta Suppliers');
+  addV('sales', `${Y}-06-03`, [[rahul, 52000, 0], [sales, 0, 52000]], 'Invoice to Rahul Traders');
+  addV('payment', `${Y}-06-15`, [[elec, 4800, 0], [cash, 0, 4800]], 'Electricity bill');
+  addV('receipt', `${Y}-07-01`, [[cash, 15000, 0], [meera, 0, 15000]], 'Cash received from Meera');
+  addV('purchase', `${Y}-07-20`, [[purch, 41000, 0], [sharma, 0, 41000]], 'Goods from Sharma & Sons');
+  addV('sales', `${Y}-08-08`, [[meera, 27500, 0], [sales, 0, 27500]], 'Invoice to Meera Stores');
+  addV('payment', `${Y}-09-05`, [[rent, 12000, 0], [bank, 0, 12000]], 'Shop rent for September');
+  addV('receipt', `${Y}-09-22`, [[bank, 25000, 0], [rahul, 0, 25000]], 'Payment received');
+  addV('sales', `${Y}-10-10`, [[rahul, 63000, 0], [sales, 0, 63000]], 'Invoice to Rahul Traders');
+  addV('payment', `${Y}-10-25`, [[salary, 26000, 0], [bank, 0, 26000]], 'Staff salaries');
+  addV('purchase', `${Y}-11-06`, [[purch, 22000, 0], [gupta, 0, 22000]], 'Goods from Gupta Suppliers');
+  addV('receipt', `${Y}-11-15`, [[bank, 40000, 0], [meera, 0, 40000]], 'Payment received');
+  addV('payment', `${Y}-11-28`, [[elec, 5200, 0], [bank, 0, 5200]], 'Electricity bill');
+  addV('sales', `${Y}-12-01`, [[meera, 31000, 0], [sales, 0, 31000]], 'Invoice to Meera Stores');
+  return s;
+}
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.company && Array.isArray(parsed.groups)) db = parsed;
+    }
+  } catch (e) { /* storage unavailable */ }
+  if (!db) { db = seedDB(); saveDB(); }
+  db.groups = db.groups || [];
+  db.ledgers = db.ledgers || [];
+  db.vouchers = db.vouchers || [];
+  if (!db.sample) db.sample = false;
+}
+function saveDB() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+  catch (e) { toast('Could not save — browser storage is blocked'); }
+}
+
+/* ---------- lookups ---------- */
+const groupById = (id) => db.groups.find(g => g.id === id);
+const ledgerById = (id) => db.ledgers.find(l => l.id === id);
+const ledgerName = (id) => ledgerById(id)?.name || 'Unknown ledger';
+const groupName = (id) => groupById(id)?.name || '—';
+const natureOf = (ledger) => groupById(ledger?.groupId)?.nature || null;
+const vTotal = (v) => round2(v.lines.reduce((s, l) => s + (l.dr || 0), 0));
+
+function findLedgerByGroup(re) {
+  const g = db.groups.find(x => re.test(x.name));
+  if (!g) return null;
+  return db.ledgers.find(l => l.groupId === g.id) || null;
+}
+
+/* ---------- balances ---------- */
+/* Signed balance: positive = Debit, negative = Credit. Includes opening. */
+function balancesAsOf(upto) {
+  const map = {};
+  db.ledgers.forEach(l => { map[l.id] = round2(l.opening || 0); });
+  db.vouchers.forEach(v => {
+    if (v.date > upto) return;
+    v.lines.forEach(ln => { map[ln.ledgerId] = round2((map[ln.ledgerId] || 0) + (ln.dr || 0) - (ln.cr || 0)); });
+  });
+  return map;
+}
+
+function nextVoucherNo(type) {
+  let max = 0;
+  db.vouchers.filter(v => v.type === type).forEach(v => {
+    const m = String(v.no || '').match(/(\d+)\s*$/);
+    if (m) max = Math.max(max, +m[1]);
+  });
+  return VTYPES[type].short + '-' + (max + 1);
+}
+
+function fyTotal(fn) {
+  return db.vouchers.reduce((s, v) => (v.date >= db.company.fyStart && v.date <= db.company.fyEnd ? s + fn(v) : s), 0);
+}
+/* ============================================================
+   shell / router
+   ============================================================ */
+function fyLabel() {
+  return `${fmtDate(db.company.fyStart)} – ${fmtDate(db.company.fyEnd)}`;
+}
+
+function navButton(item) {
+  const active = ui.view === item.view || (item.view === 'voucher' && ui.view === 'voucher');
+  const params = item.params ? ` data-params='${JSON.stringify(item.params)}'` : '';
+  return `<button class="nav-item${active ? ' active' : ''}" data-act="nav" data-view="${item.view}"${params}>
+    <span class="ico">${item.icon}</span>${item.label}</button>`;
+}
+
+function shell() {
+  const sections = [
+    { label: 'Overview', items: [
+      { view: 'dashboard', icon: '🏠', label: 'Dashboard' }
+    ]},
+    { label: 'Transactions', items: [
+      { view: 'voucher', icon: '➕', label: 'New Voucher', params: { new: true } },
+      { view: 'daybook', icon: '📒', label: 'Day Book' }
+    ]},
+    { label: 'Masters', items: [
+      { view: 'ledgers', icon: '👥', label: 'Ledgers' },
+      { view: 'groups', icon: '🗂️', label: 'Groups' }
+    ]},
+    { label: 'Reports', items: [
+      { view: 'trial', icon: '📋', label: 'Trial Balance' },
+      { view: 'pl', icon: '📈', label: 'Profit & Loss' },
+      { view: 'bs', icon: '⚖️', label: 'Balance Sheet' },
+      { view: 'outstanding', icon: '⏳', label: 'Outstanding' },
+      { view: 'ledgerbook', icon: '📖', label: 'Ledger Book' }
+    ]},
+    { label: 'Tools', items: [
+      { view: 'tools', icon: '⚙️', label: 'Backup & Settings' }
+    ]}
+  ];
+  return `
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">T</div>
+      <div><div class="brand-name">TallyBook</div><div class="brand-sub">Web Accounting</div></div>
+    </div>
+    <nav>${sections.map(sec => `
+      <div class="nav-sec">
+        <div class="nav-label">${sec.label}</div>
+        ${sec.items.map(navButton).join('')}
+      </div>`).join('')}
+    </nav>
+    <div class="side-foot">
+      <div class="fy">Financial year<br>${fyLabel()}</div>
+      <button class="side-company" data-act="company-edit" title="Edit company details">
+        <span>${esc(db.company.name)}</span><span>✏️</span>
+      </button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" data-act="toggle-sidebar" aria-label="Menu">☰</button>
+      <div class="top-company"><span class="dot"></span><span>${esc(db.company.name)}</span>${db.sample ? '<span class="chip-sample">Sample</span>' : ''}</div>
+      <div class="top-actions">
+        <span class="top-date">${fmtDate(todayISO())}</span>
+        <button class="btn btn-primary btn-sm" data-act="nav" data-view="voucher" data-params='{"new":true}'>+ New voucher</button>
+      </div>
+    </header>
+    <div class="content" id="view"></div>
+  </div>`;
+}
+
+function renderApp() {
+  const def = VIEW_DEFS[ui.view] || VIEW_DEFS.dashboard;
+  $('#app').innerHTML = shell();
+  const holder = $('#view');
+  holder.innerHTML = def.render();
+  if (def.mount) def.mount();
+  window.scrollTo(0, 0);
+  if (window.innerWidth > 860) $('#sidebar')?.classList.remove('open');
+}
+
+function go(view, params = {}) {
+  ui.view = view;
+  if (Object.keys(params).length) ui.params[view] = { ...params };
+  else if (!ui.params[view]) ui.params[view] = {};
+  renderApp();
+}
+
+/* ============================================================
+   feedback: toast, modal, confirm
+   ============================================================ */
+let toastTimer = null;
+function toast(message) {
+  const el = $('#toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function openModal(html, opts = {}) {
+  $('#modal-root').innerHTML =
+    `<div class="overlay"><div class="modal${opts.wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
+  document.body.classList.add('modal-open');
+  setTimeout(() => {
+    const f = $('#modal-root input, #modal-root select, #modal-root textarea');
+    if (f) f.focus({ preventScroll: true });
+  }, 50);
+}
+
+function closeModal() {
+  $('#modal-root').innerHTML = '';
+  document.body.classList.remove('modal-open');
+  pendingConfirm = null;
+}
+let pendingConfirm = null;
+
+function confirmDialog(title, message, yesLabel, onYes) {
+  pendingConfirm = onYes;
+  openModal(`
+    <div class="modal-head"><h2>${esc(title)}</h2><button class="icon-btn" data-act="modal-close" type="button" aria-label="Close">✕</button></div>
+    <div class="modal-body">
+      <p class="confirm-msg">${esc(message)}</p>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" data-act="modal-close" type="button">Cancel</button>
+        <button class="btn btn-danger" data-act="confirm-yes" type="button">${esc(yesLabel || 'Delete')}</button>
+      </div>
+    </div>`);
+}
+
+/* ============================================================
+   shared bits
+   ============================================================ */
+function emptyState(icon, title, text, action = '') {
+  return `<div class="empty"><div class="big">${icon}</div><h3>${esc(title)}</h3><p class="small">${esc(text)}</p>${action ? `<div style="margin-top:14px">${action}</div>` : ''}</div>`;
+}
+
+function balTag(n) {
+  if (Math.abs(n) < 0.005) return '<span class="muted">—</span>';
+  return `${fmtAbs(n)} <span class="tag ${n > 0 ? 'dr' : 'cr'}">${n > 0 ? 'Dr' : 'Cr'}</span>`;
+}
+
+function balanceCell(n) {
+  if (Math.abs(n) < 0.005) return '<span class="muted">—</span>';
+  return `<span class="${n < 0 ? 'neg' : ''}">${fmtAbs(n)}</span> <span class="tag ${n > 0 ? 'dr' : 'cr'}">${n > 0 ? 'Dr' : 'Cr'}</span>`;
+}
+
+function voucherParticulars(v) {
+  const uniq = (arr) => [...new Set(arr)];
+  const dr = uniq(v.lines.filter(l => (l.dr || 0) > 0).map(l => ledgerName(l.ledgerId)));
+  const cr = uniq(v.lines.filter(l => (l.cr || 0) > 0).map(l => ledgerName(l.ledgerId)));
+  return `<span class="strong">${esc(dr.join(', ') || '—')}</span><span class="muted"> / ${esc(cr.join(', '))}</span>`;
+}
+
+function monthlySeries() {
+  const start = new Date(db.company.fyStart + 'T00:00:00');
+  const end = new Date(db.company.fyEnd + 'T00:00:00');
+  const now = new Date(todayISO() + 'T00:00:00');
+  const stop = now < end ? now : end;
+  if (stop < start) return [];
+  const months = [];
+  const cur = new Date(start.getFullYear(), start.getMonth(), 1);
+  while (cur <= stop && months.length < 12) {
+    months.push({
+      key: `${cur.getFullYear()}-${pad2(cur.getMonth() + 1)}`,
+      label: `${MONTHS[cur.getMonth()]} '${String(cur.getFullYear()).slice(2)}`,
+      sales: 0, purchases: 0
+    });
+    cur.setMonth(cur.getMonth() + 1);
+  }
+  const idx = {};
+  months.forEach((m, i) => { idx[m.key] = i; });
+  db.vouchers.forEach(v => {
+    const i = idx[v.date.slice(0, 7)];
+    if (i === undefined) return;
+    const total = vTotal(v);
+    if (v.type === 'sales') months[i].sales += total;
+    if (v.type === 'purchase') months[i].purchases += total;
+  });
+  return months.slice(-6);
+}
+
+/* ============================================================
+   dashboard
+   ============================================================ */
+function viewDashboard() {
+  const asOf = todayISO();
+  const bal = balancesAsOf(asOf);
+  let cash = 0, debtors = 0, creditors = 0, sales = 0, purchases = 0, income = 0, expense = 0;
+  db.ledgers.forEach(l => {
+    const b = bal[l.id] || 0;
+    const g = groupById(l.groupId);
+    if (!g) return;
+    if (/cash|bank/i.test(g.name) && b > 0) cash += b;
+    if (/debtor/i.test(g.name) && b > 0) debtors += b;
+    if (/creditor/i.test(g.name) && b < 0) creditors += -b;
+    if (/sales/i.test(g.name)) sales += -b;
+    if (/purchase/i.test(g.name)) purchases += b;
+    if (g.nature === 'income') income += -b;
+    if (g.nature === 'expense') expense += b;
+  });
+  const profit = round2(income - expense);
+  const recent = [...db.vouchers]
+    .sort((a, b) => b.date.localeCompare(a.date) || String(b.no).localeCompare(String(a.no)))
+    .slice(0, 7);
+  const months = monthlySeries();
+  const maxBar = Math.max(1, ...months.map(m => Math.max(m.sales, m.purchases)));
+  const chart = months.length && maxBar > 1 ? `
+    <div class="chart">${months.map(m => `
+      <div class="chart-col">
+        <div class="chart-bars">
+          <div class="bar sales" style="height:${m.sales ? Math.max(3, Math.round(m.sales / maxBar * 100)) : 0}%" title="Sales ${fmt(m.sales)}"></div>
+          <div class="bar purch" style="height:${m.purchases ? Math.max(3, Math.round(m.purchases / maxBar * 100)) : 0}%" title="Purchases ${fmt(m.purchases)}"></div>
+        </div>
+        <div class="chart-x">${m.label}</div>
+      </div>`).join('')}
+    </div>
+    <div class="legend"><span><i style="background:#1668b8"></i>Sales</span><span><i style="background:#f2a33c"></i>Purchases</span></div>` :
+    emptyState('📊', 'No sales or purchases yet', 'Record a sales or purchase voucher to see the trend.');
+
+  const banner = db.sample ? `
+    <div class="banner">
+      <span>👋 You are exploring <b>sample books</b> for “Sharma Traders”. Everything here is editable.</span>
+      <span class="spacer"></span>
+      <button class="btn btn-sm btn-ghost" data-act="dismiss-sample" type="button">Keep sample</button>
+      <button class="btn btn-sm btn-amber" data-act="start-fresh" type="button">Start my own books</button>
+    </div>` : '';
+
+  const recentRows = recent.length ? recent.map(v => `
+    <tr class="clickable" data-act="voucher-view" data-id="${v.id}">
+      <td class="muted small" style="white-space:nowrap">${fmtDate(v.date)}</td>
+      <td><span class="vchip ${v.type}">${VTYPES[v.type]?.short || v.type}</span> <span class="mono muted">${esc(v.no)}</span></td>
+      <td>${voucherParticulars(v)}</td>
+      <td class="num strong">${fmt(vTotal(v))}</td>
+    </tr>`).join('') : `<tr><td colspan="4">${emptyState('🧾', 'No vouchers yet', 'Your first entry will appear here.', `<button class="btn btn-primary btn-sm" data-act="nav" data-view="voucher" data-params='{"new":true}'>Create voucher</button>`)}</td></tr>`;
+
+  return `
+  ${banner}
+  <div class="page-head">
+    <div>
+      <h1>Dashboard</h1>
+      <p class="sub">${esc(db.company.name)} · FY ${fyLabel()}</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn" data-act="ledger-add" type="button">+ Ledger</button>
+      <button class="btn btn-primary" data-act="nav" data-view="voucher" data-params='{"new":true}' type="button">+ New voucher</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat green"><div class="lbl">Cash &amp; Bank</div><div class="val">${fmt(cash)}</div><div class="foot">Cash in hand + bank accounts</div></div>
+    <div class="stat"><div class="lbl">Receivables</div><div class="val">${fmt(debtors)}</div><div class="foot">Money owed to you</div></div>
+    <div class="stat amber"><div class="lbl">Payables</div><div class="val">${fmt(creditors)}</div><div class="foot">Money you owe suppliers</div></div>
+    <div class="stat ${profit >= 0 ? 'green' : 'red'}"><div class="lbl">Net Profit</div><div class="val">${fmt(profit)}</div><div class="foot">Income ${fmt(income)} − Expenses ${fmt(expense)}</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><h2>Sales &amp; purchases</h2><span class="muted small">Last 6 months</span></div>
+      <div class="card-body">${chart}</div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>This financial year</h2></div>
+      <div class="card-body">
+        <div class="bs-row"><span>Sales</span><b>${fmt(sales)}</b></div>
+        <div class="bs-row"><span>Purchases</span><b>${fmt(purchases)}</b></div>
+        <div class="bs-row"><span>Expenses</span><b>${fmt(expense)}</b></div>
+        <div class="bs-row"><span>Net profit</span><b>${fmt(profit)}</b></div>
+        <div class="bs-row"><span>Vouchers</span><b>${db.vouchers.length}</b></div>
+        <div class="bs-row"><span>Ledgers</span><b>${db.ledgers.length}</b></div>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn btn-sm" data-act="nav" data-view="trial" type="button">Trial balance</button>
+          <button class="btn btn-sm" data-act="nav" data-view="pl" type="button">P&amp;L</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-head">
+      <h2>Recent vouchers</h2>
+      <button class="btn btn-ghost btn-sm" data-act="nav" data-view="daybook" type="button">View day book →</button>
+    </div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr><th>Date</th><th>Voucher</th><th>Particulars</th><th class="num">Amount</th></tr></thead>
+        <tbody>${recentRows}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   day book
+   ============================================================ */
+function viewDaybook() {
+  const p = ui.params.daybook = Object.assign(
+    { from: db.company.fyStart, to: db.company.fyEnd, type: 'all', q: '' },
+    ui.params.daybook
+  );
+  return `
+  <div class="page-head">
+    <div><h1>Day Book</h1><p class="sub">${esc(db.company.name)} · all vouchers in date order</p></div>
+    <div class="page-actions no-print">
+      <button class="btn btn-ghost" data-act="print" type="button">🖨 Print</button>
+      <button class="btn btn-primary" data-act="nav" data-view="voucher" data-params='{"new":true}' type="button">+ New voucher</button>
+    </div>
+  </div>
+  <div class="print-only print-head"><div class="cname">${esc(db.company.name)}</div><div class="rname">Day Book</div><div class="rdate">${fmtDate(p.from)} to ${fmtDate(p.to)}</div></div>
+
+  <div class="toolbar no-print">
+    <label class="pill-date">From <input type="date" id="db-from" value="${p.from}"></label>
+    <label class="pill-date">To <input type="date" id="db-to" value="${p.to}"></label>
+    <select id="db-type" style="max-width:170px">
+      <option value="all">All voucher types</option>
+      ${Object.entries(VTYPES).map(([k, t]) => `<option value="${k}" ${p.type === k ? 'selected' : ''}>${t.label}</option>`).join('')}
+    </select>
+    <input id="db-q" class="search" type="search" placeholder="Search ledger, number, note…" value="${esc(p.q)}">
+  </div>
+
+  <div class="card"><div class="table-wrap" id="db-rows">${daybookRows(p)}</div></div>`;
+}
+
+function daybookRows(p) {
+  let list = db.vouchers.filter(v => v.date >= p.from && v.date <= p.to && (p.type === 'all' || v.type === p.type));
+  const q = (p.q || '').trim().toLowerCase();
+  if (q) list = list.filter(v => [v.no, v.narration, ...v.lines.map(l => ledgerName(l.ledgerId))].join(' ').toLowerCase().includes(q));
+  list.sort((a, b) => b.date.localeCompare(a.date) || String(b.no).localeCompare(String(a.no)));
+  if (!list.length) {
+    return emptyState('📒', 'No vouchers found', 'Try a wider date range, or record a new voucher.',
+      `<button class="btn btn-primary btn-sm" data-act="nav" data-view="voucher" data-params='{"new":true}'>New voucher</button>`);
+  }
+  const total = list.reduce((s, v) => s + vTotal(v), 0);
+  let rows = '', last = '';
+  list.forEach(v => {
+    if (v.date !== last) {
+      last = v.date;
+      rows += `<tr class="date-row"><td colspan="4">${fmtDate(v.date)}</td></tr>`;
+    }
+    rows += `<tr class="clickable" data-act="voucher-view" data-id="${v.id}">
+      <td style="width:74px"><span class="vchip ${v.type}">${VTYPES[v.type]?.short || v.type}</span></td>
+      <td class="mono" style="width:92px">${esc(v.no)}</td>
+      <td>${voucherParticulars(v)}${v.narration ? `<div class="small muted" style="margin-top:2px">${esc(v.narration)}</div>` : ''}</td>
+      <td class="num strong">${fmt(vTotal(v))}</td>
+    </tr>`;
+  });
+  return `<table class="tbl">
+    <thead><tr><th>Type</th><th>Voucher</th><th>Particulars</th><th class="num">Amount</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td colspan="3">${list.length} voucher${list.length === 1 ? '' : 's'}</td><td class="num">${fmt(total)}</td></tr></tfoot>
+  </table>`;
+}
+
+function mountDaybook() {
+  const p = ui.params.daybook;
+  $('#db-from').addEventListener('change', e => { p.from = e.target.value || db.company.fyStart; renderApp(); });
+  $('#db-to').addEventListener('change', e => { p.to = e.target.value || db.company.fyEnd; renderApp(); });
+  $('#db-type').addEventListener('change', e => { p.type = e.target.value; $('#db-rows').innerHTML = daybookRows(p); });
+  $('#db-q').addEventListener('input', e => { p.q = e.target.value; $('#db-rows').innerHTML = daybookRows(p); });
+}
+/* ============================================================
+   voucher entry
+   ============================================================ */
+function defaultLines(type) {
+  const cash = findLedgerByGroup(/cash/i);
+  const bank = findLedgerByGroup(/bank/i);
+  const sales = findLedgerByGroup(/sales/i);
+  const purch = findLedgerByGroup(/purchase/i);
+  const debtor = findLedgerByGroup(/debtor/i);
+  const creditor = findLedgerByGroup(/creditor/i);
+  const L = (ledgerId) => ({ ledgerId: ledgerId || '', dr: 0, cr: 0 });
+  switch (type) {
+    case 'payment':  return [L(), L(cash?.id)];
+    case 'receipt':  return [L(cash?.id), L()];
+    case 'contra':   return [L(bank?.id), L(cash?.id)];
+    case 'sales':    return [L(debtor?.id), L(sales?.id)];
+    case 'purchase': return [L(purch?.id), L(creditor?.id)];
+    default:         return [L(), L()];
+  }
+}
+
+function ledgerOptions(selected) {
+  let html = `<option value="">Select ledger…</option>`;
+  NATURE_ORDER.forEach(nature => {
+    db.groups.filter(g => g.nature === nature).forEach(g => {
+      const ls = db.ledgers.filter(l => l.groupId === g.id).sort((a, b) => a.name.localeCompare(b.name));
+      if (!ls.length) return;
+      html += `<optgroup label="${esc(g.name)}" data-g="${g.id}">` +
+        ls.map(l => `<option value="${l.id}" ${l.id === selected ? 'selected' : ''}>${esc(l.name)}</option>`).join('') +
+        `</optgroup>`;
+    });
+  });
+  html += `<option value="__new">＋ Create new ledger…</option>`;
+  return html;
+}
+
+function lineRowHTML(line = {}) {
+  return `<tr class="vline">
+    <td><select class="v-ledger" aria-label="Ledger">${ledgerOptions(line.ledgerId || '')}</select></td>
+    <td><input class="num-input v-dr" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" value="${line.dr ? round2(line.dr) : ''}" aria-label="Debit"></td>
+    <td><input class="num-input v-cr" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" value="${line.cr ? round2(line.cr) : ''}" aria-label="Credit"></td>
+    <td style="width:38px;text-align:center"><button type="button" class="icon-btn del-row" title="Remove line">✕</button></td>
+  </tr>`;
+}
+
+function viewVoucher() {
+  const p = ui.params.voucher || {};
+  const editing = p.id ? db.vouchers.find(v => v.id === p.id) : null;
+  if (!db.ledgers.length) {
+    return `
+    <div class="page-head"><div><h1>New Voucher</h1><p class="sub">Add your first ledger before recording entries.</p></div></div>
+    <div class="card">${emptyState('👥', 'No ledgers yet', 'Every voucher needs at least two ledgers — for example Cash and Sales.',
+      `<button class="btn btn-primary" data-act="ledger-add" type="button">+ Add first ledger</button>`)}</div>`;
+  }
+  const type = editing ? editing.type : (VTYPES[p.type] ? p.type : 'payment');
+  const date = editing ? editing.date : todayISO();
+  const no = editing ? editing.no : nextVoucherNo(type);
+  const narration = editing ? (editing.narration || '') : '';
+  const lines = editing ? editing.lines : defaultLines(type);
+  return `
+  <div class="page-head">
+    <div><h1>${editing ? 'Edit Voucher' : 'New Voucher'}</h1><p class="sub">${esc(db.company.name)} · double-entry</p></div>
+    <div class="page-actions no-print">
+      <button class="btn btn-ghost" data-act="nav" data-view="daybook" type="button">Cancel</button>
+    </div>
+  </div>
+  <form id="voucher-form" class="card pad" novalidate>
+    <div class="voucher-meta">
+      <label class="field">Voucher type
+        <select id="v-type">${Object.entries(VTYPES).map(([k, t]) => `<option value="${k}" ${k === type ? 'selected' : ''}>${t.label}</option>`).join('')}</select>
+      </label>
+      <label class="field">Date<input type="date" id="v-date" value="${date}"></label>
+      <label class="field">Voucher no.<input type="text" id="v-no" value="${esc(no)}" autocomplete="off"></label>
+    </div>
+
+    <div class="table-wrap">
+      <table class="tbl vtable">
+        <thead><tr><th>Particulars</th><th class="num" style="width:150px">Debit</th><th class="num" style="width:150px">Credit</th><th></th></tr></thead>
+        <tbody id="v-lines">${lines.map(lineRowHTML).join('')}</tbody>
+        <tfoot><tr>
+          <td><span class="total-line">Total</span></td>
+          <td class="num total-line" id="v-dr-total">₹0.00</td>
+          <td class="num total-line" id="v-cr-total">₹0.00</td>
+          <td></td>
+        </tr></tfoot>
+      </table>
+    </div>
+
+    <div class="voucher-foot">
+      <button type="button" class="btn btn-sm" id="v-add-row">+ Add line</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="v-auto" title="Fill the difference on the last open line">Auto-balance</button>
+      <div class="diff" id="v-diff">Enter amounts</div>
+      <div class="spacer"></div>
+      <div class="voucher-help no-print">Tip: with two lines, the other side fills automatically</div>
+      <button class="btn btn-primary" id="v-save" type="submit">${editing ? 'Update' : 'Save'} voucher</button>
+    </div>
+
+    <label class="field narration-field">Narration
+      <input type="text" id="v-narration" placeholder="Optional note, e.g. invoice number or purpose" value="${esc(narration)}" autocomplete="off">
+    </label>
+  </form>`;
+}
+
+function updateVoucherTotals() {
+  let dr = 0, cr = 0;
+  $$('.vline').forEach(row => {
+    dr += num(row.querySelector('.v-dr').value);
+    cr += num(row.querySelector('.v-cr').value);
+  });
+  dr = round2(dr); cr = round2(cr);
+  const diffEl = $('#v-diff');
+  if (diffEl) {
+    const d = round2(dr - cr);
+    const ok = Math.abs(d) < 0.005 && dr > 0;
+    diffEl.className = 'diff ' + (ok ? 'ok' : 'bad');
+    diffEl.textContent = Math.abs(d) < 0.005 ? (dr > 0 ? 'Balanced ✓' : 'Enter amounts') : `Difference ${fmt(Math.abs(d))}`;
+  }
+  const drT = $('#v-dr-total'), crT = $('#v-cr-total');
+  if (drT) drT.textContent = fmt(dr);
+  if (crT) crT.textContent = fmt(cr);
+  const save = $('#v-save');
+  if (save) save.disabled = !(dr > 0 && Math.abs(round2(dr - cr)) < 0.005);
+}
+
+function autoBalanceCounterpart(changed) {
+  const rows = $$('.vline');
+  if (rows.length !== 2) return;
+  const row = changed.closest('tr');
+  const other = rows.find(r => r !== row);
+  if (!other) return;
+  const isDr = changed.classList.contains('v-dr');
+  const target = other.querySelector(isDr ? '.v-cr' : '.v-dr');
+  const otherDr = num(other.querySelector('.v-dr').value);
+  const otherCr = num(other.querySelector('.v-cr').value);
+  if (num(changed.value) <= 0) return;
+  if (otherDr === 0 && otherCr === 0) {
+    target.value = changed.value;
+    target.dataset.auto = '1';
+  } else if (target.dataset.auto === '1') {
+    target.value = changed.value;
+  }
+}
+
+function readVoucherLines() {
+  return $$('.vline').map(row => ({
+    ledgerId: row.querySelector('.v-ledger').value,
+    dr: round2(num(row.querySelector('.v-dr').value)),
+    cr: round2(num(row.querySelector('.v-cr').value))
+  })).filter(l => l.dr > 0 || l.cr > 0);
+}
+
+function appendLedgerOption(sel, l) {
+  const og = sel.querySelector(`optgroup[data-g="${l.groupId}"]`);
+  const opt = new Option(l.name, l.id);
+  if (og) og.appendChild(opt);
+  else sel.insertBefore(opt, sel.querySelector('option[value="__new"]'));
+}
+
+function mountVoucher() {
+  const form = $('#voucher-form');
+  if (!form) return;
+  const p = ui.params.voucher || {};
+  const list = $('#v-lines');
+
+  list.addEventListener('input', e => {
+    const el = e.target;
+    if (!el.classList.contains('v-dr') && !el.classList.contains('v-cr')) return;
+    el.dataset.auto = '';
+    const row = el.closest('tr');
+    const isDr = el.classList.contains('v-dr');
+    const other = row.querySelector(isDr ? '.v-cr' : '.v-dr');
+    if (num(el.value) > 0 && num(other.value) > 0) other.value = '';
+    autoBalanceCounterpart(el);
+    updateVoucherTotals();
+  });
+
+  list.addEventListener('click', e => {
+    const del = e.target.closest('.del-row');
+    if (!del) return;
+    const rows = $$('.vline');
+    if (rows.length <= 1) {
+      rows[0].querySelectorAll('input').forEach(i => { i.value = ''; });
+      rows[0].querySelector('.v-ledger').value = '';
+    } else {
+      del.closest('tr').remove();
+    }
+    updateVoucherTotals();
+  });
+
+  list.addEventListener('change', e => {
+    const sel = e.target.closest('.v-ledger');
+    if (!sel) return;
+    if (sel.value === '__new') {
+      const prev = sel.dataset.prev || '';
+      sel.value = prev;
+      openLedgerModal(null, (l) => {
+        appendLedgerOption(sel, l);
+        sel.value = l.id;
+        updateVoucherTotals();
+      });
+    } else {
+      sel.dataset.prev = sel.value;
+      updateVoucherTotals();
+    }
+  });
+
+  $('#v-add-row').addEventListener('click', () => {
+    list.insertAdjacentHTML('beforeend', lineRowHTML({}));
+    updateVoucherTotals();
+  });
+
+  $('#v-auto').addEventListener('click', () => {
+    const rows = $$('.vline');
+    let dr = 0, cr = 0;
+    rows.forEach(r => { dr += num(r.querySelector('.v-dr').value); cr += num(r.querySelector('.v-cr').value); });
+    const d = round2(dr - cr);
+    if (Math.abs(d) < 0.005) return;
+    const side = d > 0 ? '.v-cr' : '.v-dr';
+    let target = null;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      if (rows[i].querySelector('.v-ledger').value && !num(rows[i].querySelector(side).value)) { target = rows[i].querySelector(side); break; }
+    }
+    if (!target) {
+      for (let i = rows.length - 1; i >= 0; i--) {
+        if (rows[i].querySelector('.v-ledger').value) { target = rows[i].querySelector(side); break; }
+      }
+    }
+    if (!target) return toast('Pick a ledger on a line first');
+    target.value = round2(num(target.value) + Math.abs(d));
+    updateVoucherTotals();
+  });
+
+  $('#v-type').addEventListener('change', e => {
+    const t = e.target.value;
+    $('#v-no').value = nextVoucherNo(t);
+    const hasAmounts = $$('.vline').some(r => num(r.querySelector('.v-dr').value) > 0 || num(r.querySelector('.v-cr').value) > 0);
+    if (!hasAmounts) list.innerHTML = defaultLines(t).map(lineRowHTML).join('');
+    updateVoucherTotals();
+  });
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const type = $('#v-type').value;
+    const date = $('#v-date').value;
+    const no = $('#v-no').value.trim() || nextVoucherNo(type);
+    const narration = $('#v-narration').value.trim();
+    if (!date) return toast('Choose a voucher date');
+    const lines = readVoucherLines();
+    if (!lines.length) return toast('Enter at least one debit and one credit');
+    for (const l of lines) {
+      if (!l.ledgerId || l.ledgerId === '__new') return toast('Choose a ledger on every line with an amount');
+      if (l.dr > 0 && l.cr > 0) return toast('A line cannot have both debit and credit');
+    }
+    const dr = round2(lines.reduce((s, l) => s + l.dr, 0));
+    const cr = round2(lines.reduce((s, l) => s + l.cr, 0));
+    if (!(dr > 0)) return toast('Enter a debit and a credit amount');
+    if (Math.abs(dr - cr) > 0.005) return toast('Debit and credit totals must match');
+    const data = { id: p.id || ('v_' + uid()), type, date, no, narration, lines };
+    if (p.id) {
+      const i = db.vouchers.findIndex(v => v.id === p.id);
+      if (i >= 0) db.vouchers[i] = data;
+      else db.vouchers.push(data);
+    } else {
+      db.vouchers.push(data);
+    }
+    saveDB();
+    toast(p.id ? 'Voucher updated' : 'Voucher saved');
+    go('daybook');
+  });
+
+  updateVoucherTotals();
+}
+
+/* ---------- voucher detail ---------- */
+function showVoucher(id) {
+  const v = db.vouchers.find(x => x.id === id);
+  if (!v) return;
+  const total = vTotal(v);
+  openModal(`
+    <div class="modal-head">
+      <div>
+        <span class="vchip ${v.type}">${VTYPES[v.type]?.label || v.type}</span>
+        <h2 style="margin-top:8px">${esc(v.no)}</h2>
+        <div class="detail-meta"><span><b>Date</b> ${fmtDate(v.date)}</span><span><b>Amount</b> ${fmt(total)}</span></div>
+      </div>
+      <button class="icon-btn" data-act="modal-close" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="table-wrap">
+        <table class="tbl">
+          <thead><tr><th>Particulars</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+          <tbody>${v.lines.map(l => `
+            <tr><td>${esc(ledgerName(l.ledgerId))}</td>
+            <td class="num">${l.dr ? fmt(l.dr) : ''}</td>
+            <td class="num">${l.cr ? fmt(l.cr) : ''}</td></tr>`).join('')}
+          </tbody>
+          <tfoot><tr><td>Total</td><td class="num">${fmt(total)}</td><td class="num">${fmt(total)}</td></tr></tfoot>
+        </table>
+      </div>
+      ${v.narration ? `<p class="narration-box"><b>Narration:</b> ${esc(v.narration)}</p>` : ''}
+      <div class="modal-foot">
+        <button class="btn btn-ghost" data-act="modal-close" type="button">Close</button>
+        <div class="spacer"></div>
+        <button class="btn btn-danger-ghost" data-act="voucher-delete" data-id="${v.id}" type="button">Delete</button>
+        <button class="btn btn-primary" data-act="voucher-edit" data-id="${v.id}" type="button">Edit</button>
+      </div>
+    </div>`, { wide: true });
+}
+/* ============================================================
+   masters: ledgers, groups, company
+   ============================================================ */
+function groupOptions(selected) {
+  return NATURE_ORDER.map(nature => {
+    const gs = db.groups.filter(g => g.nature === nature);
+    if (!gs.length) return '';
+    return `<optgroup label="${NATURES[nature]}s">` +
+      gs.map(g => `<option value="${g.id}" ${g.id === selected ? 'selected' : ''}>${esc(g.name)}</option>`).join('') +
+      `</optgroup>`;
+  }).join('');
+}
+
+function naturePill(nature) {
+  const map = { asset: 'receipt', liability: 'purchase', income: 'sales', expense: 'payment' };
+  return `<span class="vchip ${map[nature] || 'journal'}">${NATURES[nature] || nature}</span>`;
+}
+
+function viewLedgers() {
+  const p = ui.params.ledgers = Object.assign({ q: '' }, ui.params.ledgers);
+  const bal = balancesAsOf(todayISO());
+  const rows = [...db.ledgers].sort((a, b) => a.name.localeCompare(b.name));
+  const body = rows.length ? rows.map(l => `
+    <tr data-name="${esc(l.name.toLowerCase())}">
+      <td><button class="link" data-act="go-ledger" data-id="${l.id}" type="button">${esc(l.name)}</button></td>
+      <td class="muted">${esc(groupName(l.groupId))}</td>
+      <td class="num">${balanceCell(l.opening || 0)}</td>
+      <td class="num">${balanceCell(bal[l.id] || 0)}</td>
+      <td><div class="actions-cell">
+        <button class="icon-btn" data-act="ledger-edit" data-id="${l.id}" title="Edit" type="button">✏️</button>
+        <button class="icon-btn" data-act="ledger-delete" data-id="${l.id}" title="Delete" type="button">🗑️</button>
+      </div></td>
+    </tr>`).join('') :
+    `<tr><td colspan="5">${emptyState('👥', 'No ledgers yet', 'Ledgers are the accounts you post to — Cash, Sales, Rent, Rahul Traders, and so on.',
+      `<button class="btn btn-primary btn-sm" data-act="ledger-add" type="button">+ Add first ledger</button>`)}</td></tr>`;
+  return `
+  <div class="page-head">
+    <div><h1>Ledgers</h1><p class="sub">${db.ledgers.length} account${db.ledgers.length === 1 ? '' : 's'} · balances as on ${fmtDate(todayISO())}</p></div>
+    <div class="page-actions"><button class="btn btn-primary" data-act="ledger-add" type="button">+ Add ledger</button></div>
+  </div>
+  <div class="toolbar">
+    <input id="lg-search" class="search" type="search" placeholder="Search ledgers…" value="${esc(p.q)}">
+  </div>
+  <div class="card"><div class="table-wrap">
+    <table class="tbl">
+      <thead><tr><th>Ledger</th><th>Under group</th><th class="num">Opening</th><th class="num">Closing</th><th></th></tr></thead>
+      <tbody id="ledger-rows">${body}</tbody>
+    </table>
+  </div></div>`;
+}
+
+function mountLedgers() {
+  const inp = $('#lg-search');
+  if (!inp) return;
+  inp.addEventListener('input', () => {
+    const q = inp.value.trim().toLowerCase();
+    ui.params.ledgers.q = inp.value;
+    $$('#ledger-rows tr[data-name]').forEach(tr => {
+      tr.style.display = tr.dataset.name.includes(q) ? '' : 'none';
+    });
+  });
+}
+
+function openLedgerModal(id, onDone) {
+  const l = id ? db.ledgers.find(x => x.id === id) : null;
+  const opening = l ? Math.abs(l.opening || 0) : 0;
+  const type = l && (l.opening || 0) < 0 ? 'Cr' : 'Dr';
+  openModal(`
+    <div class="modal-head"><h2>${l ? 'Edit' : 'New'} ledger</h2><button class="icon-btn" data-act="modal-close" type="button" aria-label="Close">✕</button></div>
+    <form id="ledger-form" class="modal-body" novalidate>
+      <label class="field">Name<input id="lg-name" autocomplete="off" placeholder="e.g. Rahul Traders" value="${esc(l ? l.name : '')}"></label>
+      <label class="field">Under group<select id="lg-group">${groupOptions(l ? l.groupId : 'g_current_assets')}</select></label>
+      <div class="field-row">
+        <label class="field">Opening balance<input id="lg-opening" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" value="${opening || ''}"></label>
+        <label class="field narrow">Dr / Cr<select id="lg-type"><option ${type === 'Dr' ? 'selected' : ''}>Dr</option><option ${type === 'Cr' ? 'selected' : ''}>Cr</option></select></label>
+      </div>
+      <p class="hint">Opening balances are as on ${fmtDate(db.company.fyStart)}. Positive balances are usually Debit, while capital and creditors are Credit.</p>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-act="modal-close">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save ledger</button>
+      </div>
+    </form>`);
+  $('#ledger-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#lg-name').value.trim();
+    if (!name) return toast('Enter a ledger name');
+    if (db.ledgers.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) return toast('A ledger with this name already exists');
+    const gid = $('#lg-group').value;
+    const op = Math.abs(round2(num($('#lg-opening').value)));
+    const signed = $('#lg-type').value === 'Cr' ? -op : op;
+    let saved;
+    if (l) { l.name = name; l.groupId = gid; l.opening = signed; saved = l; }
+    else { saved = { id: 'l_' + uid(), name, groupId: gid, opening: signed }; db.ledgers.push(saved); }
+    saveDB();
+    closeModal();
+    if (onDone) onDone(saved);
+    else renderApp();
+    toast(l ? 'Ledger updated' : 'Ledger created');
+  });
+}
+
+function deleteLedger(id) {
+  const l = db.ledgers.find(x => x.id === id);
+  if (!l) return;
+  const used = db.vouchers.filter(v => v.lines.some(x => x.ledgerId === id)).length;
+  if (used) return toast(`Cannot delete — used in ${used} voucher${used > 1 ? 's' : ''}`);
+  confirmDialog('Delete ledger?', `“${l.name}” will be removed from your books.`, 'Delete', () => {
+    db.ledgers = db.ledgers.filter(x => x.id !== id);
+    saveDB();
+    renderApp();
+    toast('Ledger deleted');
+  });
+}
+
+function viewGroups() {
+  const rows = [...db.groups].sort((a, b) =>
+    NATURE_ORDER.indexOf(a.nature) - NATURE_ORDER.indexOf(b.nature) || a.name.localeCompare(b.name));
+  return `
+  <div class="page-head">
+    <div><h1>Groups</h1><p class="sub">Groups decide where balances appear in reports</p></div>
+    <div class="page-actions"><button class="btn btn-primary" data-act="group-add" type="button">+ Add group</button></div>
+  </div>
+  <div class="card"><div class="table-wrap">
+    <table class="tbl">
+      <thead><tr><th>Group</th><th>Nature</th><th class="num">Ledgers</th><th></th></tr></thead>
+      <tbody>${rows.map(g => {
+        const count = db.ledgers.filter(l => l.groupId === g.id).length;
+        return `<tr>
+          <td class="strong">${esc(g.name)}</td>
+          <td>${naturePill(g.nature)}</td>
+          <td class="num">${count}</td>
+          <td><div class="actions-cell">
+            <button class="icon-btn" data-act="group-edit" data-id="${g.id}" title="Edit" type="button">✏️</button>
+            <button class="icon-btn" data-act="group-delete" data-id="${g.id}" title="Delete" type="button">🗑️</button>
+          </div></td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>
+  </div></div>`;
+}
+
+function openGroupModal(id) {
+  const g = id ? db.groups.find(x => x.id === id) : null;
+  openModal(`
+    <div class="modal-head"><h2>${g ? 'Edit' : 'New'} group</h2><button class="icon-btn" data-act="modal-close" type="button" aria-label="Close">✕</button></div>
+    <form id="group-form" class="modal-body" novalidate>
+      <label class="field">Group name<input id="gr-name" autocomplete="off" placeholder="e.g. Office Expenses" value="${esc(g ? g.name : '')}"></label>
+      <label class="field">Nature
+        <select id="gr-nature">${NATURE_ORDER.map(n => `<option value="${n}" ${g && g.nature === n ? 'selected' : ''}>${NATURES[n]}</option>`).join('')}</select>
+      </label>
+      <p class="hint">Assets and expenses usually have debit balances; liabilities and income have credit balances.</p>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-act="modal-close">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save group</button>
+      </div>
+    </form>`);
+  $('#group-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#gr-name').value.trim();
+    if (!name) return toast('Enter a group name');
+    if (db.groups.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) return toast('A group with this name already exists');
+    const nature = $('#gr-nature').value;
+    if (g) { g.name = name; g.nature = nature; }
+    else db.groups.push({ id: 'g_' + uid(), name, nature });
+    saveDB();
+    closeModal();
+    renderApp();
+    toast(g ? 'Group updated' : 'Group created');
+  });
+}
+
+function deleteGroup(id) {
+  const g = db.groups.find(x => x.id === id);
+  if (!g) return;
+  const count = db.ledgers.filter(l => l.groupId === id).length;
+  if (count) return toast(`Cannot delete — ${count} ledger${count > 1 ? 's are' : ' is'} in this group`);
+  confirmDialog('Delete group?', `“${g.name}” will be removed.`, 'Delete', () => {
+    db.groups = db.groups.filter(x => x.id !== id);
+    saveDB();
+    renderApp();
+    toast('Group deleted');
+  });
+}
+
+function openCompanyModal() {
+  const c = db.company;
+  openModal(`
+    <div class="modal-head"><h2>Company details</h2><button class="icon-btn" data-act="modal-close" type="button" aria-label="Close">✕</button></div>
+    <form id="company-form" class="modal-body" novalidate>
+      <label class="field">Business name<input id="co-name" autocomplete="off" value="${esc(c.name)}"></label>
+      <div class="field-row">
+        <label class="field">Financial year starts<input type="date" id="co-start" value="${c.fyStart}"></label>
+        <label class="field">Financial year ends<input type="date" id="co-end" value="${c.fyEnd}"></label>
+      </div>
+      <p class="hint">Reports default to this financial year. Changing the dates does not move existing vouchers.</p>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-act="modal-close">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save details</button>
+      </div>
+    </form>`);
+  $('#company-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#co-name').value.trim();
+    const start = $('#co-start').value;
+    const end = $('#co-end').value;
+    if (!name) return toast('Enter a business name');
+    if (!start || !end) return toast('Choose both financial year dates');
+    if (end <= start) return toast('The year must end after it starts');
+    c.name = name; c.fyStart = start; c.fyEnd = end;
+    saveDB();
+    ui.params = {};
+    closeModal();
+    renderApp();
+    toast('Company details saved');
+  });
+}
+/* ============================================================
+   reports: shared
+   ============================================================ */
+function reportHeader(title, sub, actions = '') {
+  return `<div class="page-head">
+      <div><h1>${title}</h1><p class="sub">${sub}</p></div>
+      <div class="page-actions no-print">${actions}<button class="btn btn-ghost" data-act="print" type="button">🖨 Print</button></div>
+    </div>`;
+}
+function printHead(title, sub) {
+  return `<div class="print-only print-head"><div class="cname">${esc(db.company.name)}</div><div class="rname">${esc(title)}</div><div class="rdate">${esc(sub)}</div></div>`;
+}
+function datePill(label, id, value) {
+  return `<label class="pill-date">${label} <input type="date" id="${id}" value="${value}"></label>`;
+}
+function sortLedgers(a, b) {
+  const na = NATURE_ORDER.indexOf(natureOf(a));
+  const nb = NATURE_ORDER.indexOf(natureOf(b));
+  return na - nb || groupName(a.groupId).localeCompare(groupName(b.groupId)) || a.name.localeCompare(b.name);
+}
+
+/* ============================================================
+   trial balance
+   ============================================================ */
+function viewTrial() {
+  const p = ui.params.trial = Object.assign({ asOf: todayISO() }, ui.params.trial);
+  const bal = balancesAsOf(p.asOf);
+  const rows = db.ledgers
+    .map(l => ({ l, g: groupById(l.groupId), b: bal[l.id] || 0 }))
+    .filter(x => Math.abs(x.b) >= 0.005)
+    .sort((a, b) => {
+      const na = NATURE_ORDER.indexOf(a.g?.nature), nb = NATURE_ORDER.indexOf(b.g?.nature);
+      return na - nb || (a.g?.name || '').localeCompare(b.g?.name || '') || a.l.name.localeCompare(b.l.name);
+    });
+  const drTotal = round2(rows.reduce((s, x) => s + (x.b > 0 ? x.b : 0), 0));
+  const crTotal = round2(rows.reduce((s, x) => s + (x.b < 0 ? -x.b : 0), 0));
+  const diff = round2(drTotal - crTotal);
+  return `
+  ${reportHeader('Trial Balance', `${esc(db.company.name)} · as on ${fmtDate(p.asOf)}`, datePill('As on', 'rpt-asof', p.asOf))}
+  ${printHead('Trial Balance', `As on ${fmtDate(p.asOf)}`)}
+  <div class="card"><div class="table-wrap">
+    <table class="tbl">
+      <thead><tr><th>Ledger</th><th>Group</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+      <tbody>${rows.length ? rows.map(x => `
+        <tr>
+          <td><button class="link" data-act="go-ledger" data-id="${x.l.id}" type="button">${esc(x.l.name)}</button></td>
+          <td class="muted small">${esc(x.g?.name || '—')}</td>
+          <td class="num">${x.b > 0 ? fmt(x.b) : ''}</td>
+          <td class="num">${x.b < 0 ? fmt(-x.b) : ''}</td>
+        </tr>`).join('') : `<tr><td colspan="4">${emptyState('📋', 'Nothing to report', 'Trial balance fills up once ledgers have balances or vouchers.')}</td></tr>`}
+      </tbody>
+      <tfoot><tr><td colspan="2">Total</td><td class="num">${fmt(drTotal)}</td><td class="num">${fmt(crTotal)}</td></tr></tfoot>
+    </table>
+  </div></div>
+  ${Math.abs(diff) > 0.005 ? `<p class="hint" style="margin-top:12px">Opening balances differ by <b>${fmt(Math.abs(diff))}</b> ${diff > 0 ? '(excess debit)' : '(excess credit)'} — that is fine if you have not entered every opening balance yet.</p>` : ''}`;
+}
+
+function mountTrial() {
+  $('#rpt-asof')?.addEventListener('change', e => { ui.params.trial.asOf = e.target.value || todayISO(); renderApp(); });
+}
+
+/* ============================================================
+   profit & loss
+   ============================================================ */
+function viewPL() {
+  const p = ui.params.pl = Object.assign({ from: db.company.fyStart, to: todayISO() }, ui.params.pl);
+  const end = balancesAsOf(p.to);
+  const start = balancesAsOf(prevDay(p.from));
+  const rows = db.ledgers.map(l => {
+    const g = groupById(l.groupId);
+    if (!g || (g.nature !== 'income' && g.nature !== 'expense')) return null;
+    const net = round2((end[l.id] || 0) - (start[l.id] || 0));
+    const amount = g.nature === 'income' ? -net : net;
+    return { l, g, amount };
+  }).filter(r => r && Math.abs(r.amount) >= 0.005);
+
+  const income = rows.filter(r => r.g.nature === 'income');
+  const expense = rows.filter(r => r.g.nature === 'expense');
+  const incomeTotal = round2(income.reduce((s, r) => s + r.amount, 0));
+  const expenseTotal = round2(expense.reduce((s, r) => s + r.amount, 0));
+  const profit = round2(incomeTotal - expenseTotal);
+
+  const section = (list) => {
+    const byGroup = {};
+    list.forEach(r => { (byGroup[r.g.id] = byGroup[r.g.id] || { g: r.g, rows: [] }).rows.push(r); });
+    return Object.values(byGroup).sort((a, b) => a.g.name.localeCompare(b.g.name)).map(sec => {
+      const total = round2(sec.rows.reduce((s, r) => s + r.amount, 0));
+      return `<tr class="sec"><td colspan="2">${esc(sec.g.name)}</td></tr>` +
+        sec.rows.sort((a, b) => a.l.name.localeCompare(b.l.name)).map(r =>
+          `<tr><td style="padding-left:28px">${esc(r.l.name)}</td><td class="num">${fmt(r.amount)}</td></tr>`).join('') +
+        `<tr class="sub"><td>Total ${esc(sec.g.name)}</td><td class="num">${fmt(total)}</td></tr>`;
+    }).join('');
+  };
+
+  return `
+  ${reportHeader('Profit &amp; Loss', `${esc(db.company.name)} · ${fmtDate(p.from)} to ${fmtDate(p.to)}`,
+    datePill('From', 'pl-from', p.from) + datePill('To', 'pl-to', p.to))}
+  ${printHead('Profit & Loss Account', `${fmtDate(p.from)} to ${fmtDate(p.to)}`)}
+  <div class="card"><div class="table-wrap">
+    <table class="tbl">
+      <thead><tr><th>Particulars</th><th class="num" style="width:190px">Amount</th></tr></thead>
+      <tbody>
+        <tr class="sec"><td colspan="2">Income</td></tr>
+        ${income.length ? section(income) : `<tr><td colspan="2" class="muted" style="padding-left:28px">No income in this period</td></tr>`}
+        <tr class="sub"><td>Total income</td><td class="num">${fmt(incomeTotal)}</td></tr>
+        <tr class="sec"><td colspan="2">Expenses</td></tr>
+        ${expense.length ? section(expense) : `<tr><td colspan="2" class="muted" style="padding-left:28px">No expenses in this period</td></tr>`}
+        <tr class="sub"><td>Total expenses</td><td class="num">${fmt(expenseTotal)}</td></tr>
+        <tr class="grand"><td>${profit >= 0 ? 'Net Profit' : 'Net Loss'} (transferred to Balance Sheet)</td><td class="num ${profit < 0 ? 'neg' : ''}">${fmt(profit)}</td></tr>
+      </tbody>
+    </table>
+  </div></div>`;
+}
+
+function mountPL() {
+  $('#pl-from')?.addEventListener('change', e => { ui.params.pl.from = e.target.value || db.company.fyStart; renderApp(); });
+  $('#pl-to')?.addEventListener('change', e => { ui.params.pl.to = e.target.value || todayISO(); renderApp(); });
+}
+/* ============================================================
+   balance sheet
+   ============================================================ */
+function bsSections(nature, bal) {
+  return db.groups.filter(g => g.nature === nature)
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(g => {
+      const ls = db.ledgers.filter(l => l.groupId === g.id).sort((a, b) => a.name.localeCompare(b.name))
+        .map(l => ({ name: l.name, amt: nature === 'asset' ? (bal[l.id] || 0) : -(bal[l.id] || 0) }))
+        .filter(x => Math.abs(x.amt) >= 0.005);
+      return { g, ls, total: round2(ls.reduce((s, x) => s + x.amt, 0)) };
+    })
+    .filter(sec => sec.ls.length);
+}
+
+function bsCard(title, sections, extras, total) {
+  return `<div class="card bs-card">
+    <h3>${title}</h3>
+    <div class="bs-sec">
+      ${sections.length ? sections.map(sec => `
+        <div class="gname">${esc(sec.g.name)}</div>
+        ${sec.ls.map(x => `<div class="bs-row"><span>${esc(x.name)}</span><span>${fmt(x.amt)}</span></div>`).join('')}
+      `).join('') : `<p class="hint" style="padding:6px 0 10px">Nothing here yet</p>`}
+    </div>
+    ${extras.length ? `<div class="bs-sec" style="border-top:1px solid var(--line)">${extras.map(e =>
+      `<div class="bs-row"><span class="strong">${esc(e.name)}</span><span class="strong">${fmt(e.amount)}</span></div>`).join('')}</div>` : ''}
+    <div class="bs-total big"><span>Total ${title}</span><span>${fmt(total)}</span></div>
+  </div>`;
+}
+
+function viewBS() {
+  const p = ui.params.bs = Object.assign({ asOf: todayISO() }, ui.params.bs);
+  const bal = balancesAsOf(p.asOf);
+  const assets = bsSections('asset', bal);
+  const liabs = bsSections('liability', bal);
+  let income = 0, expense = 0;
+  db.ledgers.forEach(l => {
+    const g = groupById(l.groupId);
+    const b = bal[l.id] || 0;
+    if (g?.nature === 'income') income += -b;
+    if (g?.nature === 'expense') expense += b;
+  });
+  const profit = round2(income - expense);
+  const assetsTotal = round2(assets.reduce((s, x) => s + x.total, 0));
+  const liabsTotal = round2(liabs.reduce((s, x) => s + x.total, 0));
+  const diff = round2(assetsTotal - (liabsTotal + profit));
+
+  const liabExtras = [{ name: profit >= 0 ? 'Profit & Loss A/c (net profit)' : 'Profit & Loss A/c (net loss)', amount: profit }];
+  const assetExtras = [];
+  if (diff > 0.005) liabExtras.push({ name: 'Difference in opening balances', amount: diff });
+  else if (diff < -0.005) assetExtras.push({ name: 'Difference in opening balances', amount: -diff });
+
+  const liabGrand = round2(liabsTotal + profit + (diff > 0.005 ? diff : 0));
+  const assetGrand = round2(assetsTotal + (diff < -0.005 ? -diff : 0));
+
+  return `
+  ${reportHeader('Balance Sheet', `${esc(db.company.name)} · as on ${fmtDate(p.asOf)}`, datePill('As on', 'bs-asof', p.asOf))}
+  ${printHead('Balance Sheet', `As on ${fmtDate(p.asOf)}`)}
+  <div class="bs-grid">
+    ${bsCard('Liabilities', liabs, liabExtras, liabGrand)}
+    ${bsCard('Assets', assets, assetExtras, assetGrand)}
+  </div>
+  <p class="hint" style="margin-top:12px">Net profit for the year is carried into liabilities. If opening balances do not balance, the difference is shown so both sides agree.</p>`;
+}
+
+function mountBS() {
+  $('#bs-asof')?.addEventListener('change', e => { ui.params.bs.asOf = e.target.value || todayISO(); renderApp(); });
+}
+
+/* ============================================================
+   outstanding
+   ============================================================ */
+function viewOutstanding() {
+  const p = ui.params.outstanding = Object.assign({ asOf: todayISO() }, ui.params.outstanding);
+  const bal = balancesAsOf(p.asOf);
+  const rec = db.ledgers
+    .filter(l => /debtor/i.test(groupName(l.groupId)) && (bal[l.id] || 0) > 0.005)
+    .map(l => ({ l, amt: bal[l.id] }))
+    .sort((a, b) => b.amt - a.amt);
+  const pay = db.ledgers
+    .filter(l => /creditor/i.test(groupName(l.groupId)) && (bal[l.id] || 0) < -0.005)
+    .map(l => ({ l, amt: -(bal[l.id] || 0) }))
+    .sort((a, b) => b.amt - a.amt);
+  const recTotal = round2(rec.reduce((s, x) => s + x.amt, 0));
+  const payTotal = round2(pay.reduce((s, x) => s + x.amt, 0));
+
+  const table = (title, list, total, emptyText) => `
+    <div class="card">
+      <div class="card-head"><h2>${title}</h2><span class="outstanding-total">${fmt(total)}</span></div>
+      <div class="table-wrap">
+        <table class="tbl">
+          <thead><tr><th>Party</th><th class="num">Outstanding</th></tr></thead>
+          <tbody>${list.length ? list.map(x => `
+            <tr><td><button class="link" data-act="go-ledger" data-id="${x.l.id}" type="button">${esc(x.l.name)}</button></td>
+            <td class="num strong">${fmt(x.amt)}</td></tr>`).join('') :
+            `<tr><td colspan="2">${emptyState('✅', 'All settled', emptyText)}</td></tr>`}
+          </tbody>
+          <tfoot><tr><td>Total</td><td class="num">${fmt(total)}</td></tr></tfoot>
+        </table>
+      </div>
+    </div>`;
+
+  return `
+  ${reportHeader('Outstanding', `${esc(db.company.name)} · as on ${fmtDate(p.asOf)}`, datePill('As on', 'out-asof', p.asOf))}
+  ${printHead('Outstanding Receivables & Payables', `As on ${fmtDate(p.asOf)}`)}
+  <div class="grid-half">
+    ${table('Receivables (from debtors)', rec, recTotal, 'No debtor has a pending balance.')}
+    ${table('Payables (to creditors)', pay, payTotal, 'No creditor is awaiting payment.')}
+  </div>`;
+}
+
+function mountOutstanding() {
+  $('#out-asof')?.addEventListener('change', e => { ui.params.outstanding.asOf = e.target.value || todayISO(); renderApp(); });
+}
+
+/* ============================================================
+   ledger book
+   ============================================================ */
+function ledgerBookOptions(selected) {
+  const sorted = [...db.ledgers].sort((a, b) => a.name.localeCompare(b.name));
+  return sorted.map(l => `<option value="${l.id}" ${l.id === selected ? 'selected' : ''}>${esc(l.name)} — ${esc(groupName(l.groupId))}</option>`).join('');
+}
+
+function viewLedgerBook() {
+  const p = ui.params.ledgerbook = Object.assign({ ledger: '', from: db.company.fyStart, to: db.company.fyEnd }, ui.params.ledgerbook);
+  if (!db.ledgers.length) {
+    return `${reportHeader('Ledger Book', 'Account statement for any ledger')}
+    <div class="card">${emptyState('📖', 'No ledgers yet', 'Add a ledger to see its statement.', `<button class="btn btn-primary" data-act="ledger-add" type="button">+ Add ledger</button>`)}</div>`;
+  }
+  if (!p.ledger || !ledgerById(p.ledger)) p.ledger = [...db.ledgers].sort((a, b) => a.name.localeCompare(b.name))[0].id;
+  const led = ledgerById(p.ledger);
+  let opening = round2(led.opening || 0);
+  const tx = [];
+  db.vouchers.forEach(v => {
+    v.lines.forEach(line => {
+      if (line.ledgerId !== led.id) return;
+      const amt = round2((line.dr || 0) - (line.cr || 0));
+      if (v.date < p.from) opening = round2(opening + amt);
+      else if (v.date <= p.to) tx.push({ v, line });
+    });
+  });
+  tx.sort((a, b) => a.v.date.localeCompare(b.v.date) || String(a.v.no).localeCompare(String(b.v.no)));
+  let run = opening;
+  const rows = tx.map(({ v, line }) => {
+    run = round2(run + (line.dr || 0) - (line.cr || 0));
+    const others = [...new Set(v.lines.filter(x => x !== line).map(x => ledgerName(x.ledgerId)))].join(', ');
+    return `<tr>
+      <td class="small muted" style="white-space:nowrap">${fmtDate(v.date)}</td>
+      <td style="white-space:nowrap"><span class="vchip ${v.type}">${VTYPES[v.type]?.short || v.type}</span> <span class="mono muted">${esc(v.no)}</span></td>
+      <td>${esc(others || '—')}${v.narration ? `<div class="small muted">${esc(v.narration)}</div>` : ''}</td>
+      <td class="num">${line.dr ? fmt(line.dr) : ''}</td>
+      <td class="num">${line.cr ? fmt(line.cr) : ''}</td>
+      <td class="num">${balanceCell(run)}</td>
+    </tr>`;
+  }).join('');
+  const debitTotal = round2(tx.reduce((s, x) => s + (x.line.dr || 0), 0));
+  const creditTotal = round2(tx.reduce((s, x) => s + (x.line.cr || 0), 0));
+
+  return `
+  ${reportHeader('Ledger Book', `${esc(led.name)} · under ${esc(groupName(led.groupId))}`)}
+  ${printHead('Ledger Account', `${led.name} — ${fmtDate(p.from)} to ${fmtDate(p.to)}`)}
+  <div class="toolbar no-print">
+    <select id="lb-ledger" style="max-width:320px">${ledgerBookOptions(p.ledger)}</select>
+    ${datePill('From', 'lb-from', p.from)}
+    ${datePill('To', 'lb-to', p.to)}
+  </div>
+  <div class="card"><div class="table-wrap">
+    <table class="tbl">
+      <thead><tr><th>Date</th><th>Voucher</th><th>Particulars</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
+      <tbody>
+        <tr class="sub"><td colspan="5">Opening balance b/f</td><td class="num">${balanceCell(opening)}</td></tr>
+        ${rows || `<tr><td colspan="6">${emptyState('🧾', 'No entries in this period', 'Try a wider date range or record a voucher.')}</td></tr>`}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="3">Totals for the period</td><td class="num">${fmt(debitTotal)}</td><td class="num">${fmt(creditTotal)}</td><td class="num">${balanceCell(run)}</td></tr>
+      </tfoot>
+    </table>
+  </div></div>
+  <p class="hint" style="margin-top:10px">Closing balance: <b>${balanceCell(run)}</b> as on ${fmtDate(p.to)}</p>`;
+}
+
+function mountLedgerBook() {
+  $('#lb-ledger')?.addEventListener('change', e => { ui.params.ledgerbook.ledger = e.target.value; renderApp(); });
+  $('#lb-from')?.addEventListener('change', e => { ui.params.ledgerbook.from = e.target.value || db.company.fyStart; renderApp(); });
+  $('#lb-to')?.addEventListener('change', e => { ui.params.ledgerbook.to = e.target.value || db.company.fyEnd; renderApp(); });
+}
+/* ============================================================
+   tools: backup, restore, reset
+   ============================================================ */
+function viewTools() {
+  return `
+  ${reportHeader('Backup &amp; Settings', 'Company details, backups, and sample data')}
+  <div class="grid-half">
+    <div class="card">
+      <div class="card-head"><h2>Company</h2><button class="btn btn-sm" data-act="company-edit" type="button">Edit</button></div>
+      <div class="card-body">
+        <div class="bs-row"><span>Business name</span><b>${esc(db.company.name)}</b></div>
+        <div class="bs-row"><span>Financial year</span><b>${fyLabel()}</b></div>
+        <div class="bs-row"><span>Vouchers</span><b>${db.vouchers.length}</b></div>
+        <div class="bs-row"><span>Ledgers</span><b>${db.ledgers.length}</b></div>
+        <div class="bs-row"><span>Groups</span><b>${db.groups.length}</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Backup</h2></div>
+      <div class="card-body">
+        <p class="hint">Your books are stored in this browser only. Clearing browser data or switching devices will lose them — export a backup to keep them safe.</p>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn btn-primary" data-act="export-open" type="button">Export backup</button>
+          <button class="btn" data-act="import-open" type="button">Restore backup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="grid-half" style="margin-top:16px">
+    <div class="card">
+      <div class="card-head"><h2>Sample data</h2></div>
+      <div class="card-body">
+        <p class="hint">Reload the demo company, or clear everything and start with empty books. Both replace your current data.</p>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn" data-act="load-sample" type="button">Load sample company</button>
+          <button class="btn btn-danger-ghost" data-act="start-fresh" type="button">Clear &amp; start fresh</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>About TallyBook</h2></div>
+      <div class="card-body">
+        <p class="hint">A lightweight, Tally-style double-entry bookkeeping app. Every voucher must balance; all reports are computed live from your ledgers and entries.</p>
+        <p class="hint" style="margin-top:8px">Works offline — no account, no server, no tracking.</p>
+        <p class="hint" style="margin-top:8px">Voucher types: Payment, Receipt, Contra, Sales, Purchase, Journal, Credit Note, Debit Note.</p>
+      </div>
+    </div>
+  </div>`;
+}
+
+function openBackupModal() {
+  const data = JSON.stringify(db, null, 2);
+  openModal(`
+    <div class="modal-head"><h2>Export backup</h2><button class="icon-btn" data-act="modal-close" type="button" aria-label="Close">✕</button></div>
+    <div class="modal-body">
+      <p class="hint">Download a copy, or copy the JSON below and keep it somewhere safe.</p>
+      <textarea id="bk-json" class="json" readonly style="margin-top:12px">${esc(data)}</textarea>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" data-act="modal-close" type="button">Close</button>
+        <button class="btn" data-act="backup-copy" type="button">Copy JSON</button>
+        <a class="btn btn-primary" id="bk-dl" download="tallybook-backup.json" href="#">Download file</a>
+      </div>
+    </div>`, { wide: true });
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  $('#bk-dl').href = url;
+}
+
+function copyBackup() {
+  const ta = $('#bk-json');
+  if (!ta) return;
+  const text = ta.value;
+  const done = () => toast('Backup copied');
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done).catch(() => { ta.select(); document.execCommand('copy'); done(); });
+  } else {
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('Select the text and copy it manually'); }
+  }
+}
+
+function openImportModal() {
+  openModal(`
+    <div class="modal-head"><h2>Restore backup</h2><button class="icon-btn" data-act="modal-close" type="button" aria-label="Close">✕</button></div>
+    <div class="modal-body">
+      <p class="hint">Choose a backup file or paste its JSON. This replaces all current data.</p>
+      <label class="btn btn-ghost btn-sm" style="margin-top:12px;display:inline-flex">Choose file
+        <input type="file" id="bk-file" accept="application/json,.json" hidden>
+      </label>
+      <textarea id="imp-json" class="json" style="margin-top:10px" placeholder="Paste backup JSON here…"></textarea>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" data-act="modal-close" type="button">Cancel</button>
+        <button class="btn btn-primary" data-act="import-restore" type="button">Restore</button>
+      </div>
+    </div>`, { wide: true });
+  $('#bk-file').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { $('#imp-json').value = String(r.result || ''); };
+    r.readAsText(f);
+  });
+}
+
+function restoreFromText() {
+  const txt = ($('#imp-json')?.value || '').trim();
+  if (!txt) return toast('Choose a file or paste backup JSON');
+  let data;
+  try { data = JSON.parse(txt); } catch (e) { return toast('That is not valid JSON'); }
+  if (!data || !data.company || !Array.isArray(data.groups) || !Array.isArray(data.ledgers) || !Array.isArray(data.vouchers)) {
+    return toast('This does not look like a TallyBook backup');
+  }
+  confirmDialog('Replace all data?', 'Your current books will be overwritten by this backup.', 'Restore', () => {
+    db = data;
+    db.sample = false;
+    saveDB();
+    ui.params = {};
+    go('dashboard');
+    toast('Backup restored');
+  });
+}
+
+/* ============================================================
+   global actions
+   ============================================================ */
+document.addEventListener('click', (e) => {
+  if (e.target.classList.contains('overlay')) { closeModal(); return; }
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  switch (act) {
+    case 'nav': {
+      e.preventDefault();
+      let params = {};
+      if (el.dataset.params) { try { params = JSON.parse(el.dataset.params); } catch (err) {} }
+      go(el.dataset.view || 'dashboard', params);
+      break;
+    }
+    case 'toggle-sidebar':
+      $('#sidebar')?.classList.toggle('open');
+      break;
+    case 'modal-close':
+      closeModal();
+      break;
+    case 'confirm-yes': {
+      const fn = pendingConfirm;
+      pendingConfirm = null;
+      closeModal();
+      if (fn) fn();
+      break;
+    }
+    case 'print':
+      window.print();
+      break;
+    case 'company-edit':
+      openCompanyModal();
+      break;
+    case 'ledger-add':
+      openLedgerModal(null);
+      break;
+    case 'ledger-edit':
+      openLedgerModal(el.dataset.id);
+      break;
+    case 'ledger-delete':
+      deleteLedger(el.dataset.id);
+      break;
+    case 'group-add':
+      openGroupModal(null);
+      break;
+    case 'group-edit':
+      openGroupModal(el.dataset.id);
+      break;
+    case 'group-delete':
+      deleteGroup(el.dataset.id);
+      break;
+    case 'go-ledger':
+      go('ledgerbook', { ledger: el.dataset.id, from: db.company.fyStart, to: db.company.fyEnd });
+      break;
+    case 'voucher-view':
+      showVoucher(el.dataset.id);
+      break;
+    case 'voucher-edit':
+      closeModal();
+      go('voucher', { id: el.dataset.id });
+      break;
+    case 'voucher-delete': {
+      const id = el.dataset.id;
+      confirmDialog('Delete voucher?', 'This entry will be permanently removed.', 'Delete', () => {
+        db.vouchers = db.vouchers.filter(v => v.id !== id);
+        saveDB();
+        renderApp();
+        toast('Voucher deleted');
+      });
+      break;
+    }
+    case 'dismiss-sample':
+      db.sample = false;
+      saveDB();
+      renderApp();
+      break;
+    case 'start-fresh':
+      confirmDialog('Start fresh?', 'Every voucher, ledger and group will be cleared. Export a backup first if you need it.', 'Clear everything', () => {
+        db = freshDB('My Company');
+        saveDB();
+        ui.params = {};
+        go('dashboard');
+        toast('Ready — add your first ledger');
+      });
+      break;
+    case 'load-sample':
+      confirmDialog('Load sample company?', 'This replaces your current books with the demo “Sharma Traders” data.', 'Load sample', () => {
+        db = seedDB();
+        saveDB();
+        ui.params = {};
+        go('dashboard');
+        toast('Sample company loaded');
+      });
+      break;
+    case 'export-open':
+      openBackupModal();
+      break;
+    case 'import-open':
+      openImportModal();
+      break;
+    case 'backup-copy':
+      copyBackup();
+      break;
+    case 'import-restore':
+      restoreFromText();
+      break;
+    default:
+      break;
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('#modal-root').innerHTML) closeModal();
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    const form = $('#voucher-form');
+    if (form) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true })); }
+  }
+});
+
+const VIEW_DEFS = {
+  dashboard:   { render: viewDashboard },
+  voucher:     { render: viewVoucher, mount: mountVoucher },
+  daybook:     { render: viewDaybook, mount: mountDaybook },
+  ledgers:     { render: viewLedgers, mount: mountLedgers },
+  groups:      { render: viewGroups },
+  trial:       { render: viewTrial, mount: mountTrial },
+  pl:          { render: viewPL, mount: mountPL },
+  bs:          { render: viewBS, mount: mountBS },
+  outstanding: { render: viewOutstanding, mount: mountOutstanding },
+  ledgerbook:  { render: viewLedgerBook, mount: mountLedgerBook },
+  tools:       { render: viewTools }
+};
+
+loadDB();
+renderApp();
+</script>
+</body>
+</html>
